@@ -103,7 +103,7 @@ function KeySlot({ provider, keyStore, onKeyChange, notify }) {
 }
 
 /** Appearance + bring-your-own-key AI settings. */
-export default function SettingsPage({ settings, onChange, keyStore, onKeyChange, notify }) {
+export default function SettingsPage({ settings, onChange, keyStore, onKeyChange, notify, onForgetFills }) {
   const uid = useId();
   const [slotsVersion, setSlotsVersion] = useState(0);
   const active = getProvider(settings.provider);
@@ -118,11 +118,22 @@ export default function SettingsPage({ settings, onChange, keyStore, onKeyChange
         <div className="field">
           <label htmlFor={`${uid}-theme`}>Theme</label>
           <select id={`${uid}-theme`} value={settings.theme} onChange={(e) => onChange({ theme: e.target.value })}>
-            <option value="system">Match system</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option value="system">Match my device</option>
+            <option value="light">Light: aged paper</option>
+            <option value="dark">Dark: the shop at night</option>
           </select>
         </div>
+      </div>
+
+      <div className="panel">
+        <h2>Remembered blanks</h2>
+        <p className="meta-note">
+          When you fill in a prompt's blanks, the last value for each blank name is kept in this browser and filled in
+          next time. It is never exported or sent anywhere.
+        </p>
+        <button type="button" className="btn" onClick={onForgetFills}>
+          Forget remembered values
+        </button>
       </div>
 
       <div className="panel">

@@ -1,11 +1,30 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { renderMarkdown } from '../lib/markdown.js';
-import { extractVariables } from '../lib/template.js';
+import { extractVariables, humanizeVariable } from '../lib/template.js';
+
+const DRAFT_PREFIX = 'promptvault.draft.';
+const readDraft = (key) => {
+  try {
+    const d = JSON.parse(localStorage.getItem(key) || 'null');
+    return d && typeof d === 'object' && typeof d.body === 'string' ? d : null;
+  } catch {
+    return null;
+  }
+};
+const writeDraft = (key, form) => {
+  try {
+    if (form) localStorage.setItem(key, JSON.stringify(form));
+    else localStorage.removeItem(key);
+  } catch {
+    /* storage unavailable: drafts just aren't kept */
+  }
+};
 
 /** Create / edit form with a Markdown preview toggle. */
 export default function PromptEditor({ prompt, notFound, categories, allTags, onSave, onCancel }) {
   const uid = useId();
-  const [form, setForm] = useState(() => ({
+  const draftKey = DRAFT_PREFIX + (prompt?.id || 'new');
+  const initial = useMemo(() => ({
     title: prompt?.title ?? '',
     body: prompt?.body ?? '',
     tags: (prompt?.tags ?? []).join(', '),
@@ -13,7 +32,18 @@ export default function PromptEditor({ prompt, notFound, categories, allTags, on
     model: prompt?.model ?? '',
     notes: prompt?.notes ?? '',
     favorite: prompt?.favorite ?? false,
-  }));
+  }), [prompt]);
+  const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // Unsaved changes from an earlier visit (e.g. you clicked away) come back here.
+  const [restored, setRestored] = useState(() => {
+    const d = readDraft(draftKey);
+    return d && !sameAs({ ...initial, ...d }, initial) ? d : null;
+  });
+  const [form, setForm] = useState(() => (restored ? { ...initial, ...restored } : initial));
+  const dirty = !sameAs(form, initial);
+  useEffect(() => {
+    if (!notFound) writeDraft(draftKey, dirty ? form : null);
+  }, [draftKey, dirty, form, notFound]);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
 
@@ -36,12 +66,28 @@ export default function PromptEditor({ prompt, notFound, categories, allTags, on
     if (!form.title.trim()) return setError('Please give the prompt a title.');
     if (!form.body.trim()) return setError('The prompt body cannot be empty.');
     setError('');
+    writeDraft(draftKey, null);
     onSave({ ...form, tags: form.tags.split(',') });
   };
 
   return (
     <section aria-labelledby={`${uid}-h`}>
       <h1 id={`${uid}-h`}>{prompt ? 'Edit prompt' : 'New prompt'}</h1>
+      {restored && (
+        <div className="notice draft-note" role="status">
+          <p>Your unsaved changes from last time are back.</p>
+          <button
+            type="button"
+            className="btn small"
+            onClick={() => {
+              setRestored(null);
+              setForm(initial);
+            }}
+          >
+            Discard them
+          </button>
+        </div>
+      )}
       <form className="editor" onSubmit={submit} noValidate>
         {error && (
           <p className="error" role="alert">
@@ -84,9 +130,9 @@ export default function PromptEditor({ prompt, notFound, categories, allTags, on
             />
           )}
           <p id={`${uid}-body-help`} className="small muted">
-            Markdown supported (headings, lists, **bold**, *italic*, `code`, code blocks, links). Add template variables like{' '}
+            Markdown supported (headings, lists, **bold**, *italic*, `code`, code blocks, links). Mark the parts that change as blanks, like{' '}
             <code>{'{{topic}}'}</code>.
-            {vars.length > 0 && <> Detected: {vars.map((v) => `{{${v}}}`).join(', ')}.</>}
+            {vars.length > 0 && <> Blanks found: {vars.map(humanizeVariable).join(', ')}.</>}
           </p>
         </div>
 
@@ -145,8 +191,15 @@ export default function PromptEditor({ prompt, notFound, categories, allTags, on
           <button type="submit" className="btn primary">
             Save
           </button>
-          <button type="button" className="btn" onClick={onCancel}>
-            Cancel
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              writeDraft(draftKey, null);
+              onCancel();
+            }}
+          >
+            {dirty ? 'Discard changes' : 'Cancel'}
           </button>
         </div>
       </form>

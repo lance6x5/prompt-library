@@ -11,6 +11,8 @@ import { changedPrompts } from './lib/tags.js';
 import { copyText, isEditable } from './lib/browser.js';
 import { getVisitCount, formatVisits } from './lib/visits.js';
 import { navigate } from './lib/router.js';
+import { labelNumbers } from './lib/labels.js';
+import { clearFills } from './lib/fills.js';
 import { useRoute, useTheme } from './hooks.js';
 import Header from './components/Header.jsx';
 import Sidebar from './components/Sidebar.jsx';
@@ -23,6 +25,7 @@ import TagManager from './components/TagManager.jsx';
 import DataPage from './components/DataPage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
 import AboutPage from './components/AboutPage.jsx';
+import { CloseIcon } from './components/Icons.jsx';
 
 export const APP_VERSION = __APP_VERSION__;
 
@@ -38,7 +41,8 @@ export default function App() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [useTarget, setUseTarget] = useState(null); // { prompt, run }
   const [confirmState, setConfirmState] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null); // { msg, action?: { label, run } }
+  const [poured, setPoured] = useState(null); // { id, n } drives the pour animation on a label
   const [navOpen, setNavOpen] = useState(false);
   const [visits, setVisits] = useState(null);
   const [seedOffer, setSeedOffer] = useState(null); // { count, since } when new examples are offered
@@ -94,11 +98,19 @@ export default function App() {
     setSelectedIndex(0);
   }, [route.name, route.id, route.view?.type, route.view?.name]);
 
-  const notify = useCallback((msg) => {
-    setToast(msg);
+  /** Show a status message; an optional action (e.g. Undo) keeps it up longer. */
+  const notify = useCallback((msg, action = null) => {
+    setToast({ msg, action });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(''), 2600);
+    toastTimer.current = setTimeout(() => setToast(null), action ? 7000 : 2800);
   }, []);
+  const dismissToast = useCallback(() => {
+    clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+
+  /** Play the pour on a prompt's label (CSS handles reduced motion). */
+  const pour = useCallback((id) => setPoured((p) => ({ id, n: (p?.n || 0) + 1 })), []);
 
   const updateSettings = useCallback((patch) => {
     setSettingsState((s) => {
@@ -128,26 +140,26 @@ export default function App() {
 
   const savePrompt = useCallback((p) => persist([p]), [persist]);
 
+  /** Delete at once and offer Undo (the deleted record stays in memory for the Undo button). */
   const deletePrompt = useCallback(
-    (p) => {
-      setConfirmState({
-        title: 'Delete prompt?',
-        message: `"${p.title}" will be permanently deleted from this browser.`,
-        confirmLabel: 'Delete',
-        danger: true,
-        onConfirm: async () => {
-          setPrompts((prev) => prev.filter((x) => x.id !== p.id));
-          try {
-            await db.remove(p.id);
-          } catch (err) {
-            notify(err.message);
-          }
-          navigate('list');
-          notify('Prompt deleted');
+    async (p) => {
+      setPrompts((prev) => prev.filter((x) => x.id !== p.id));
+      navigate('list');
+      try {
+        await db.remove(p.id);
+      } catch (err) {
+        notify(err.message);
+        return;
+      }
+      notify(`Deleted “${p.title}”`, {
+        label: 'Undo',
+        run: async () => {
+          await persist([p]);
+          notify(`Restored “${p.title}”`);
         },
       });
     },
-    [notify]
+    [notify, persist]
   );
 
   const toggleFavorite = useCallback((p) => savePrompt({ ...p, favorite: !p.favorite }), [savePrompt]);
@@ -175,10 +187,11 @@ export default function App() {
       const ok = await copyText(p.body);
       if (ok) {
         recordUse(p);
-        notify(`Copied "${p.title}"`);
-      } else notify('Copy failed - your browser blocked clipboard access.');
+        pour(p.id);
+        notify(`Copied “${p.title}” to the clipboard`);
+      } else notify('Copy failed: your browser blocked clipboard access. Open the prompt and select the text instead.');
     },
-    [notify, recordUse]
+    [notify, recordUse, pour]
   );
 
   const applyBulk = useCallback(
@@ -194,7 +207,7 @@ export default function App() {
     setConfirmState({
       title: 'Reset all data?',
       message:
-        'This permanently deletes every prompt, all settings and any remembered API keys from this browser. Export first if you want a backup.',
+        'This permanently deletes every prompt, all settings, remembered fill-in values and any remembered API keys from this browser. Export first if you want a backup.',
       confirmLabel: 'Reset everything',
       danger: true,
       requireText: 'RESET',
@@ -205,6 +218,7 @@ export default function App() {
           notify(err.message);
         }
         clearSettings();
+        clearFills();
         keyStore.forgetAll();
         setKeyVersion((v) => v + 1);
         db.markSeeded(true);
@@ -248,6 +262,7 @@ export default function App() {
   const index = useMemo(() => createIndex(prompts), [prompts]);
   const categories = useMemo(() => getCategories(prompts), [prompts]);
   const allTags = useMemo(() => [...new Set(prompts.flatMap((p) => p.tags))].sort(), [prompts]);
+  const numbers = useMemo(() => labelNumbers(prompts), [prompts]);
 
   const visible = useMemo(() => {
     if (route.name !== 'list') return [];
@@ -274,6 +289,11 @@ export default function App() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (navOpen && e.key === 'Escape') {
+        setNavOpen(false);
+        document.querySelector('.nav-toggle')?.focus();
+        return;
+      }
       if (document.querySelector('dialog[open]')) return;
       const inSearch = e.target === searchRef.current;
       const editing = isEditable(e.target) && !inSearch;
@@ -311,13 +331,17 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [route.name, visible, selectedIndex, usePrompt, query, onSearch]);
+  }, [route.name, visible, selectedIndex, usePrompt, query, onSearch, navOpen]);
 
   // ---- Routing ----
   const current = route.id ? prompts.find((p) => p.id === route.id) : null;
   let content;
   if (!loaded) {
-    content = <p className="muted">Loading your prompts…</p>;
+    content = (
+      <p className="muted loading" role="status">
+        Taking the bottles down from the shelves…
+      </p>
+    );
   } else {
     switch (route.name) {
       case 'list':
@@ -339,6 +363,8 @@ export default function App() {
             onUse={usePrompt}
             onToggleFavorite={toggleFavorite}
             onAddExamples={addExamples}
+            numbers={numbers}
+            poured={poured}
           />
         );
         break;
@@ -346,6 +372,8 @@ export default function App() {
         content = (
           <PromptDetail
             prompt={current}
+            number={current ? numbers.get(current.id) : null}
+            poured={poured}
             onUse={usePrompt}
             onToggleFavorite={toggleFavorite}
             onDuplicate={(p) => {
@@ -386,6 +414,7 @@ export default function App() {
               navigate('prompt', saved.id);
             }}
             onCancel={() => (current ? navigate('prompt', current.id) : navigate('list'))}
+            notify={notify}
           />
         );
         break;
@@ -428,6 +457,10 @@ export default function App() {
             keyStore={keyStore}
             onKeyChange={() => setKeyVersion((v) => v + 1)}
             notify={notify}
+            onForgetFills={() => {
+              clearFills();
+              notify('Remembered fill-in values forgotten');
+            }}
           />
         );
         break;
@@ -437,9 +470,12 @@ export default function App() {
       default:
         content = (
           <section>
-            <h1>Page not found</h1>
+            <h1>This drawer is empty</h1>
+            <p>There is no page at this address.</p>
             <p>
-              <a href="#/">Back to all prompts</a>
+              <a className="btn" href="#/">
+                Back to all prompts
+              </a>
             </p>
           </section>
         );
@@ -473,15 +509,21 @@ export default function App() {
           onClearTags={() => setSelectedTags([])}
           tagMode={settings.tagMode}
           onTagMode={(tagMode) => updateSettings({ tagMode })}
+          version={APP_VERSION}
+          onClose={() => {
+            setNavOpen(false);
+            document.querySelector('.nav-toggle')?.focus();
+          }}
         />
+        {navOpen && <div className="scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />}
         <main id="main" ref={mainRef} tabIndex={-1}>
           {loaded && seedOffer?.count > 0 && (
             <div className="seed-banner" role="region" aria-label="New example prompts">
               <p>
                 <strong>
-                  {seedOffer.count} new example prompt{seedOffer.count === 1 ? ' is' : 's are'} available
+                  {seedOffer.count} new example prompt{seedOffer.count === 1 ? ' has' : 's have'} arrived
                 </strong>{' '}
-                — writing, coding, career, learning and more. Your existing prompts are not changed.
+                for writing, coding, career, learning and more. Your own prompts stay as they are.
               </p>
               <div className="actions start">
                 <button type="button" className="btn primary small" onClick={() => answerSeedOffer(true)}>
@@ -497,11 +539,11 @@ export default function App() {
         </main>
       </div>
       <footer className="app-footer">
-        <span>Promptvault v{APP_VERSION}</span>
+        <span className="footer-name">Promptvault v{APP_VERSION}</span>
         <span aria-hidden="true">·</span>
         <a href="#/about">About &amp; shortcuts</a>
         <span aria-hidden="true">·</span>
-        <span>Your data stays in this browser.</span>
+        <span>Your prompts stay in this browser.</span>
         <span className="visit-count" aria-live="polite" hidden={visits === null}>
           {visits !== null && (
             <>
@@ -530,13 +572,34 @@ export default function App() {
           onSettingsChange={updateSettings}
           keyStore={keyStore}
           onUsed={recordUse}
+          onCopied={(p) => pour(p.id)}
           notify={notify}
           onClose={() => setUseTarget(null)}
         />
       )}
       {confirmState && <ConfirmDialog {...confirmState} onClose={() => setConfirmState(null)} />}
-      <div className="toast" role="status" aria-live="polite">
-        {toast}
+      <div className={`toast${toast ? ' show' : ''}`}>
+        <span role="status" aria-live="polite" className="toast-msg">
+          {toast?.msg || ''}
+        </span>
+        {toast?.action && (
+          <button
+            type="button"
+            className="toast-action"
+            onClick={() => {
+              const run = toast.action.run;
+              dismissToast();
+              run();
+            }}
+          >
+            {toast.action.label}
+          </button>
+        )}
+        {toast && (
+          <button type="button" className="toast-close" aria-label="Dismiss message" onClick={dismissToast}>
+            <CloseIcon size={16} />
+          </button>
+        )}
       </div>
     </div>
   );

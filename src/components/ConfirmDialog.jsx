@@ -22,11 +22,11 @@ export default function ConfirmDialog({ title, message, confirmLabel = 'Confirm'
             <label htmlFor="confirm-text">
               Type <strong>{requireText}</strong> to confirm
             </label>
-            <input id="confirm-text" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
+            <input id="confirm-text" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus data-autofocus="true" />
           </p>
         )}
         <div className="actions">
-          <button type="button" className="btn" onClick={onClose} autoFocus={!requireText}>
+          <button type="button" className="btn" onClick={onClose} autoFocus={!requireText} data-autofocus={!requireText}>
             Cancel
           </button>
           <button type="submit" className={`btn ${danger ? 'danger' : 'primary'}`} disabled={blocked}>

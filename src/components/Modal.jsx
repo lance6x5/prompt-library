@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { CloseIcon } from './Icons.jsx';
 
 /**
  * Accessible modal built on the native <dialog> element (focus trapping,
@@ -14,6 +15,8 @@ export default function Modal({ title, onClose, children, wide = false }) {
     if (d && !d.open) {
       if (typeof d.showModal === 'function') d.showModal();
       else d.setAttribute('open', '');
+      // showModal() focuses the first control (the close button); move to the one the dialog asked for.
+      d.querySelector('[data-autofocus="true"]')?.focus();
     }
     return () => {
       if (d?.open) d.close();
@@ -39,7 +42,7 @@ export default function Modal({ title, onClose, children, wide = false }) {
         <div className="modal-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close dialog">
-            <span aria-hidden="true">×</span>
+            <CloseIcon />
           </button>
         </div>
         {children}

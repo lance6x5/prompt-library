@@ -24,3 +24,19 @@ The edited prompts remain free for anyone to use.
 
 The other example prompts (`ORIGINAL` in `src/lib/seedLibrary.js`, and the five original v1.0 examples in
 `src/lib/seed.js`) were written for Promptvault.
+
+## Fonts
+
+The app ships these fonts in `src/fonts/` (WOFF2, Latin subset, taken from the
+[@fontsource](https://fontsource.org/) npm packages, version 5.3.1). Both families are licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org/).
+
+| File | Family | Licence | SHA-256 |
+| --- | --- | --- | --- |
+| `sorts-mill-goudy-latin-400-normal.woff2` | Sorts Mill Goudy, Regular (Barry Schwartz) | OFL-1.1 | `7a1ef9b6f47c9f8d0afbce1dbe6e4afe2b632e8db12d262b51d46a4b37dca079` |
+| `sorts-mill-goudy-latin-400-italic.woff2` | Sorts Mill Goudy, Italic (Barry Schwartz) | OFL-1.1 | `83cf9e4071aebf2e8b05679c1a6574ba806de4efdc80626f18b9dd95176e4f44` |
+| `hind-latin-400-normal.woff2` | Hind, Regular (Indian Type Foundry) | OFL-1.1 | `aca5dec430a7470ff1d8a16f9e7bb3ca30f2ff58f3bd60432cf1dddfa30c9d71` |
+| `hind-latin-500-normal.woff2` | Hind, Medium (Indian Type Foundry) | OFL-1.1 | `16ab274f0ede84be01a0361263faeb3ff18d2d95d155d6b9d654ef37f87db1f5` |
+| `hind-latin-600-normal.woff2` | Hind, SemiBold (Indian Type Foundry) | OFL-1.1 | `078751117ee4d17e09b4d4ac5d9f7358bc4487cb94561df738c6ee000eeffb4d` |
+
+The fonts are bundled with the app and load from the same origin; no font is fetched from the internet.

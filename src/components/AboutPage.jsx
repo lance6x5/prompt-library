@@ -12,8 +12,9 @@ export default function AboutPage({ version }) {
         Version <strong>v{version}</strong>
       </p>
       <p>
-        Save, tag, search and reuse AI prompts. Everything is stored locally in your browser (IndexedDB) and works
-        offline. Use Import / Export to back up or move your library.
+        Save, tag, search and reuse AI prompts. Mark the parts that change as <code>{'{{blanks}}'}</code> and fill them in
+        each time you copy. Everything is stored locally in your browser (IndexedDB) and works offline. Use Import /
+        Export to back up or move your library.
       </p>
 
       <h2>Keyboard shortcuts</h2>
@@ -47,7 +48,7 @@ export default function AboutPage({ version }) {
             <th scope="row">
               <kbd>Esc</kbd>
             </th>
-            <td>Clear search / close dialogs</td>
+            <td>Clear search, close dialogs and the shelves menu</td>
           </tr>
         </tbody>
       </table>

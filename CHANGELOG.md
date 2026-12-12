@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
+### Changed
+- **A new look: the apothecary cabinet.** Every prompt is now a labelled bottle: a paper label with a ruled border, its category word and a label number (No. 014), on the shelves of an ebony cabinet. Light theme is aged paper and amber glass; dark theme is the shop at night, with lamp-lit labels. Headings and labels are set in Sorts Mill Goudy, the interface in Hind, both bundled with the app (nothing is loaded from the internet). New icons throughout, and the app icon is recoloured to match.
+- **Blanks you can see.** `{{variables}}` now show as fill-in blanks everywhere: on the list, on the prompt page and in the fill-in dialog, with the blank's name written under the line.
+- **Fill in beside the prompt.** The fill-in dialog puts the blanks next to a live copy of the prompt, so you watch each value land in place. Click a blank in the prompt to jump to its field. The completed prompt is no longer hidden below the fold.
+- **Copying pours.** Copying a prompt pours it: the bottle tips and the label fills with amber for a moment, so you can see which prompt went to the clipboard. With reduced motion turned on, the copy just happens and the message confirms it.
+- **Clearer prompt page.** One main action (fill in and copy, or copy), then Run with AI and Edit; Duplicate, Copy as Markdown and Delete moved into a More menu.
+- **Tidier cabinet.** The tag filter folds away until you need it, with plain choices (Has all / Has any). On phones the shelves open as a drawer from the side and close with Esc, the close button or a tap outside.
+- **Friendlier empty states** for a new library, an empty shelf, no favorites, nothing used yet and searches with no match (with a one-tap way to clear the search and filters).
+
+### Added
+- **Remembered blanks:** the last value you used for each blank name is filled in next time (for example your product name or preferred tone). It stays in this browser only; use Start blank in the dialog or Settings > Forget remembered values to clear it. Reset all data clears it too.
+- **Undo delete:** deleting a prompt happens at once and shows an Undo button for a few seconds, instead of asking first.
+- **Draft recovery:** if you leave the editor without saving, your changes are kept and come back the next time you open that prompt (or a new prompt), with a one-click Discard.
+
+### Fixed
+- The list showed variable names without their underscores (`{{job_title}}` appeared as `{{jobtitle}}`), and a long snippet could cut a variable in half.
+
 ## [1.4.1] - 2026-12-02
 
 ### Security

@@ -19,16 +19,16 @@ Live app: https://lance6x5.github.io/prompt-library/
 ## Features
 
 - **Prompt records** — title, multi-line body, tags, category, target model, notes, favorite flag, created/updated timestamps and usage count.
-- **Template variables** — write `{{variable_name}}` in a prompt; "Use" opens a form to fill the values, previews the result and copies the completed prompt.
+- **Template variables (blanks)** — write `{{variable_name}}` in a prompt and it shows as a fill-in blank; "Fill in" puts the fields beside a live copy of the prompt and copies the completed text. The last value used for each blank name is remembered in this browser (clear it in Settings).
 - **Organization** — categories, tag management (create, rename, merge, delete), tag filters with AND/OR matching, Favorites and Recently used views.
 - **Search** — instant fuzzy full-text search (Fuse.js) across title, body, tags and notes.
 - **Keyboard shortcuts** — `/` focuses search, `n` creates a new prompt, `↑`/`↓` (or `j`/`k`) select, `Enter` copies the selected prompt.
-- **Editing** — Markdown-friendly editor with a preview toggle, version history (last 10 edits per prompt, restorable) and duplicate.
+- **Editing** — Markdown-friendly editor with a preview toggle, draft recovery for unsaved changes, version history (last 10 edits per prompt, restorable), duplicate, and delete with Undo.
 - **Import / export** — export all or a filtered selection to JSON (documented schema version), import with duplicate detection (skip, overwrite or keep both), copy a single prompt as Markdown.
 - **Run with AI (optional)** — bring your own key for **Anthropic (Claude), OpenAI, Google Gemini or OpenRouter** (one key for Llama, Mistral, DeepSeek, Qwen and more), or use **Ollama** for local models with no key. Streamed output with a Stop button, per-provider key slots, suggested models plus "Refresh models" and custom model ids, and clear errors (invalid key, rate limit, quota, model not found, overloaded, network/CORS). See [Security](#security).
 - **Example library** — about 60 ready-made prompts across writing, coding, career, learning, productivity, data & analysis, creative and communication, many from the public-domain [awesome-chatgpt-prompts](https://github.com/f/awesome-chatgpt-prompts) collection (CC0 1.0). Find them under **Browse examples** (tag `#example`). Existing users are offered new examples once via a dismissible banner; nothing in your library is overwritten.
 - **Storage** — IndexedDB, seeded with the example library on first run (versioned, so upgrades only ever add new examples, skipping duplicates). "Reset all data" with a confirmation step.
-- **Quality** — responsive (375px and up), light/dark mode via `prefers-color-scheme` (plus a manual override), keyboard accessible with visible focus states.
+- **Quality** — responsive (375px and up), light (aged paper) and dark (the shop at night) themes via `prefers-color-scheme` plus a manual override, bundled fonts (Sorts Mill Goudy and Hind, no web font requests), keyboard accessible with visible focus states, and reduced-motion support.
 
 ## Local development
 
@@ -171,7 +171,10 @@ src/
     schema.js          export/import schema + duplicate handling
     search.js          Fuse.js fuzzy search
     tags.js, filter.js tag operations and view filters
-    template.js        {{variable}} parsing and filling
+    template.js        {{variable}} parsing, filling and blank segments
+    labels.js          label numbers and list snippets
+    fills.js           remembered blank values (localStorage)
+src/fonts/             bundled WOFF2 fonts (see THIRD-PARTY-NOTICES.md)
 public/                logo, favicon and PWA icons (SVG)
 ```
 

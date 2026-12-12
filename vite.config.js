@@ -51,8 +51,8 @@ export default defineConfig({
         name: 'Promptvault',
         short_name: 'Promptvault',
         description: 'Promptvault - save, tag, search and reuse your AI prompts. Local-first, offline-ready.',
-        theme_color: '#5b3fd6',
-        background_color: '#faf8ff',
+        theme_color: '#2a1f19',
+        background_color: '#ece2cb',
         display: 'standalone',
         start_url: '/prompt-library/',
         scope: '/prompt-library/',
@@ -63,7 +63,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,webmanifest,woff2}'],
         navigateFallback: 'index.html',
         // No runtimeCaching: cross-origin requests (AI provider APIs, local
         // Ollama, Abacus visit counter) are never cached or intercepted by the
